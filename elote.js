@@ -86,7 +86,7 @@ function renderMap(limit,diverge){
     if(Math.abs(dx)<60&&Math.abs(dy)<34){const shift=(34-Math.abs(dy))/2+.1; a.y-=dy>=0?shift:-shift;b.y+=dy>=0?shift:-shift;}
   }
   for(const {r,x,y,ax,ay} of labels){
-    if(Math.hypot(x-ax,y-ay)>10){const line=document.createElementNS(ns,'line');for(const [k,v] of Object.entries({x1:ax,y1:ay,x2:x,y2:y,stroke:'#777','stroke-width':.7}))line.setAttribute(k,v);svg.append(line)}
+    if(Math.hypot(x-ax,y-ay)>10){const line=document.createElementNS(ns,'line');for(const [k,v] of Object.entries({x1:ax,y1:ay,x2:x,y2:y,'stroke-width':.7}))line.setAttribute(k,v);line.style.stroke='var(--muted)';svg.append(line)}
     const t=document.createElementNS(ns,'text');t.setAttribute('x',x);t.setAttribute('y',y);t.setAttribute('text-anchor','middle');t.setAttribute('class','region-label');
     const name=document.createElementNS(ns,'tspan');name.textContent=r;name.setAttribute('x',x);
     const n=document.createElementNS(ns,'tspan');n.textContent=format(value(r),diverge);n.setAttribute('x',x);n.setAttribute('dy','1.15em');t.append(name,n);svg.append(t);
@@ -101,7 +101,7 @@ function renderBars(limit,diverge){
     const name=document.createElement('span');name.className='bar-name';name.textContent=region;
     const track=document.createElement('div');track.className='bar-track';const zero=diverge?50:0;track.style.setProperty('--zero',`${zero}%`);
     const fill=document.createElement('div');fill.className='bar-fill';const width=!Number.isFinite(n)?0:diverge?Math.abs(n)/limit*50:Math.max(0,n)/limit*100;
-    fill.style.left=`${diverge&&n<0?50-width:zero}%`;fill.style.width=`${width}%`;fill.style.background='#0d695e';track.append(fill);
+    fill.style.left=`${diverge&&n<0?50-width:zero}%`;fill.style.width=`${width}%`;fill.style.background='var(--bar)';track.append(fill);
     const num=document.createElement('span');num.className='bar-number';num.textContent=format(n,state.compare!=='none');row.append(name,track,num);
     row.addEventListener('click',()=>selectRegion(region));row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectRegion(region)}});box.append(row);
   }

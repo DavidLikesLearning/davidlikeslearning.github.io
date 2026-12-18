@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>Research, in plain English: David J Florez Rodriguez</title>
   <meta name="description" content="A plain-English tour of David J Florez Rodriguez's research: energy system optimization, solar/PV data tools, and machine learning for healthcare.">
 
@@ -277,29 +278,54 @@
       fetch('pv-signals.json')
         .then(function (r) { return r.json(); })
         .then(function (d) {
-          new Chart(canvas.getContext('2d'), {
+          // Pull colors from the page's CSS variables so the chart follows light/dark mode.
+          function themeColors() {
+            const css = getComputedStyle(document.documentElement);
+            const v = function (name) { return css.getPropertyValue(name).trim(); };
+            return { text: v('--text'), muted: v('--muted'), border: v('--border'),
+                     accent: v('--accent'), danger: v('--danger'), warn: v('--warn') };
+          }
+          let c = themeColors();
+          const chart = new Chart(canvas.getContext('2d'), {
             type: 'line',
             data: {
               labels: d.labels,
               datasets: [
-                { label: 'clear day', data: d.clear, borderColor: '#0f766e', backgroundColor: 'transparent', borderWidth: 2.5, pointRadius: 0, tension: 0.25 },
-                { label: 'cloud cover (noisy losses)', data: d.cloudy, borderColor: '#6b6456', backgroundColor: 'transparent', borderWidth: 1.75, pointRadius: 0, tension: 0.15 },
-                { label: 'opaque object (brief sharp drop)', data: d.opaque, borderColor: '#b91c1c', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 0, tension: 0 },
-                { label: 'soiling (uniformly lower)', data: d.soiled, borderColor: '#b45309', backgroundColor: 'transparent', borderWidth: 2, borderDash: [5, 3], pointRadius: 0, tension: 0.25 }
+                { label: 'clear day', data: d.clear, borderColor: c.accent, backgroundColor: 'transparent', borderWidth: 2.5, pointRadius: 0, tension: 0.25 },
+                { label: 'cloud cover (noisy losses)', data: d.cloudy, borderColor: c.muted, backgroundColor: 'transparent', borderWidth: 1.75, pointRadius: 0, tension: 0.15 },
+                { label: 'opaque object (brief sharp drop)', data: d.opaque, borderColor: c.danger, backgroundColor: 'transparent', borderWidth: 2, pointRadius: 0, tension: 0 },
+                { label: 'soiling (uniformly lower)', data: d.soiled, borderColor: c.warn, backgroundColor: 'transparent', borderWidth: 2, borderDash: [5, 3], pointRadius: 0, tension: 0.25 }
               ]
             },
             options: {
               responsive: true,
               interaction: { mode: 'index', intersect: false },
               plugins: {
-                legend: { position: 'bottom', labels: { color: '#1c1c1c', font: { family: 'Inter' } } }
+                legend: { position: 'bottom', labels: { color: c.text, font: { family: 'Inter' } } }
               },
               scales: {
-                x: { ticks: { maxTicksLimit: 9, color: '#6b6456' }, grid: { display: false } },
-                y: { title: { display: true, text: 'relative power output', color: '#6b6456' }, ticks: { color: '#6b6456' }, grid: { color: '#d0c9bf' } }
+                x: { ticks: { maxTicksLimit: 9, color: c.muted }, grid: { display: false } },
+                y: { title: { display: true, text: 'relative power output', color: c.muted }, ticks: { color: c.muted }, grid: { color: c.border } }
               }
             }
           });
+
+          // Recolor when the reader switches between light and dark mode.
+          const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+          function recolor() {
+            c = themeColors();
+            const ds = chart.data.datasets;
+            ds[0].borderColor = c.accent; ds[1].borderColor = c.muted; ds[2].borderColor = c.danger; ds[3].borderColor = c.warn;
+            const o = chart.options;
+            o.plugins.legend.labels.color = c.text;
+            o.scales.x.ticks.color = c.muted;
+            o.scales.y.ticks.color = c.muted;
+            o.scales.y.title.color = c.muted;
+            o.scales.y.grid.color = c.border;
+            chart.update();
+          }
+          if (scheme.addEventListener) scheme.addEventListener('change', recolor);
+          else scheme.addListener(recolor);  // older Safari
         })
         .catch(function () { /* data file unavailable; leave chart area empty */ });
     })();
